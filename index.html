@@ -262,7 +262,7 @@ document.querySelectorAll("[data-back]").forEach(b=>b.onclick=()=>show(b.dataset
 
 let authSession = localStorage.getItem("lopes_auth_token") || "";
 const inviteFields = document.getElementById("inviteFields");
-if (inviteFields) inviteFields.innerHTML = Array.from({length:10}, (_, i) => `<label class="field">Testador ${i+1} — e-mail<input type="email" id="testerEmail${i+1}" placeholder="testador${i+1}@email.com"></label>`).join("");
+if (inviteFields) inviteFields.innerHTML = Array.from({length:3}, (_, i) => `<label class="field">Testador ${i+1} — e-mail<input type="email" id="testerEmail${i+1}" placeholder="testador${i+1}@email.com"></label>`).join("");
 async function authRequest(action, body) {
   const notice = document.getElementById("authNotice");
   notice.textContent = "Conectando com segurança…";
@@ -317,10 +317,10 @@ document.getElementById("recoverButton").onclick = async () => {
   await authRequest("recover", { email });
 };
 document.getElementById("generateInvites").onclick = async () => {
-  const emails = Array.from({length:10}, (_,i) => document.getElementById("testerEmail"+(i+1)).value.trim().toLowerCase());
+  const emails = Array.from({length:3}, (_,i) => document.getElementById("testerEmail"+(i+1)).value.trim().toLowerCase());
   const status = document.getElementById("adminSetupStatus");
   const out = document.getElementById("inviteResults");
-  if (emails.some(e => !e) || new Set(emails).size !== 10) { status.textContent = "Preencha os dez e-mails com endereços diferentes."; return; }
+  if (emails.some(e => !e) || new Set(emails).size !== 3) { status.textContent = "Preencha os três e-mails com endereços diferentes."; return; }
   status.textContent = "Gerando códigos…"; out.textContent = "";
   try {
     const response = await fetch("/api/trial-access/admin/codes", {method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+authSession},body:JSON.stringify({emails})});
