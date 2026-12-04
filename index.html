@@ -6,7 +6,7 @@
   <meta name="description" content="Lopes Responde Pro — seu assistente inteligente.">
   <title>Lopes Responde Pro</title>
   <style>
-    :root{color-scheme:dark;--bg:#07120e;--panel:#0e1d17;--line:#294338;--text:#f8fafc;--muted:#aabdb3;--green:#18b66a;--green2:#087b49;--gold:#e8bd58}
+    :root{color-scheme:dark;--bg:#080b09;--panel:#151713;--line:#b18a22;--text:#fffdf5;--muted:#d2d0c5;--green:#159447;--green2:#a51f2b;--gold:#f2c230;--reggae-red:#d52b35;--reggae-yellow:#f4c430;--reggae-green:#159447;--reggae-black:#080b09}
     *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,sans-serif}
     body{min-height:100vh}.screen{min-height:100vh;display:none}.screen.active{display:flex}
     .splash{align-items:center;justify-content:center;text-align:center;padding:28px;background:radial-gradient(circle at 50% 35%,#123d2a 0,#07120e 58%)}
@@ -63,6 +63,31 @@
     @keyframes brandRise{from{opacity:0;transform:translateY(18px) translateZ(0)}to{opacity:1;transform:translateY(0) translateZ(55px)}}
     @keyframes tapPulse{0%,100%{opacity:.45;transform:translateY(0)}50%{opacity:1;transform:translateY(-4px)}}
     @media(prefers-reduced-motion:reduce){.screen,.logo-mark,.splash-tap,.splash-brand-only .brand{animation:none!important;transition:none!important}}
+
+    /* Identidade reggae aplicada ao aplicativo inteiro: verde, amarelo, vermelho e preto. */
+    body{background:radial-gradient(ellipse at 12% 0%,#174b2d 0,transparent 34%),radial-gradient(ellipse at 90% 12%,#642027 0,transparent 30%),var(--bg)}
+    .splash{background:radial-gradient(ellipse at 50% 40%,#176b39 0%,#10140e 42%,#080b09 76%)}
+    .auth,.profile,.welcome-screen{background:linear-gradient(145deg,#101510 0%,#17120e 48%,#090a09 100%)}
+    .topbar{background:linear-gradient(100deg,#123d25,#171713 55%,#4b171d);border-bottom:2px solid var(--reggae-yellow)}
+    .card,.chat,.platform-panel,.usage-card{background:linear-gradient(145deg,#191b15,#10120f 72%);border-color:#846b2b}
+    .brand,.topbrand{background:linear-gradient(90deg,#27b85d 0%,#f4c430 48%,#e33b43 100%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 5px 18px #0008}
+    .primary,.usage-btn{background:linear-gradient(135deg,#168b43 0%,#20b65b 52%,#0d6532 100%);border:1px solid #f4c430;box-shadow:0 5px 0 #074522,0 10px 22px #0008,inset 0 1px 0 #ffffff66}
+    .primary:hover,.usage-btn:hover{background:linear-gradient(135deg,#d52b35,#a51f2b);border-color:#f4c430}
+    .google{background:linear-gradient(110deg,#191b15,#292016);color:#fff;border:1px solid #d52b35;box-shadow:0 5px 0 #4b171d,0 9px 18px #0007}
+    .bubble.assistant{background:linear-gradient(130deg,#164b2d,#18351f);border-left:3px solid #159447}
+    .bubble.user{background:linear-gradient(130deg,#662027,#3d171b);border-right:3px solid #d52b35}
+    .bubble.notice{background:linear-gradient(130deg,#403515,#211d11);border:1px solid #f4c430}
+    .platform-item{background:linear-gradient(145deg,#1c2118,#11130f);border-color:#8b702a;box-shadow:0 8px 0 #090b08,0 13px 24px #0008}
+    .platform-link{background:linear-gradient(110deg,#176b39,#b08a20 55%,#7c2029);border:1px solid #f4c430}
+    .ad-slot{background:linear-gradient(125deg,#123c24,#19170e 52%,#4a171d);border-color:#d5aa2b}
+    .ad-label,.welcome-kicker{color:#f4d45b}
+    .welcome-emblem,.logo-mark{background:linear-gradient(145deg,#21a653 0%,#f4c430 52%,#d52b35 100%);color:#10110d;border:1px solid #fff2}
+    .welcome-card{background:linear-gradient(145deg,#183b26 0%,#171812 48%,#42191d 100%);border-color:#f4c430}
+    .field input,textarea{background:#0d100d;border-color:#8b702a}
+    .field input:focus,textarea:focus{outline:2px solid #159447;outline-offset:1px}
+    .control-check{background:linear-gradient(100deg,#153b25,#191811,#3c191c);border-color:#927329}
+    .danger-btn{background:linear-gradient(110deg,#7b2029,#3b1717);border-color:#f4c430;box-shadow:0 4px 0 #240d10}
+    footer{border-top:1px solid #57451d}
 </style>
 </head>
 <body>
