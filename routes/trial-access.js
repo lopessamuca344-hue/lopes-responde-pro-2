@@ -61,12 +61,12 @@ module.exports = async function trialAccessRoute(req, res) {
       const admin = await authenticatedAdmin(req);
       if (!admin) return res.status(401).json({ erro: "Acesso administrativo não autorizado." });
       const emails = req.body && req.body.emails;
-      if (!Array.isArray(emails) || emails.length !== 10) {
-        return res.status(400).json({ erro: "Informe exatamente 10 e-mails diferentes e autorizados." });
+      if (!Array.isArray(emails) || emails.length !== 3) {
+        return res.status(400).json({ erro: "Informe exatamente 3 e-mails diferentes e autorizados." });
       }
       const normalized = emails.map((e) => String(e).trim().toLowerCase());
-      if (new Set(normalized).size !== 10 || normalized.some((e) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))) {
-        return res.status(400).json({ erro: "Os 10 e-mails precisam ser válidos e diferentes." });
+      if (new Set(normalized).size !== 3 || normalized.some((e) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))) {
+        return res.status(400).json({ erro: "Os 3 e-mails precisam ser válidos e diferentes." });
       }
       const days = Number(process.env.TRIAL_DAYS || 14);
       if (!Number.isInteger(days) || days < 1 || days > 90) {
@@ -100,14 +100,14 @@ module.exports = async function trialAccessRoute(req, res) {
         }));
         const failed = emailResults.filter((item) => !item.enviado).map(({ email, code }) => ({ email, code }));
         return res.status(201).json({
-          mensagem: failed.length ? "Os códigos foram criados. Alguns e-mails falharam; os códigos desses destinatários estão incluídos para envio manual seguro." : "Os 10 e-mails foram aceitos pelo provedor. Isso confirma aceitação do envio, não a entrega na caixa de entrada.",
+          mensagem: failed.length ? "Os códigos foram criados. Alguns e-mails falharam; os códigos desses destinatários estão incluídos para envio manual seguro." : "Os 3 e-mails foram aceitos pelo provedor. Isso confirma aceitação do envio, não a entrega na caixa de entrada.",
           validade_dias: days,
           emails: emailResults.map(({ email, enviado }) => ({ email, enviado })),
           falhas_para_envio_manual: failed
         });
       }
       return res.status(201).json({
-        mensagem: "10 códigos criados. Envio automático não configurado; guarde os códigos desta resposta administrativa e envie manualmente.",
+        mensagem: "3 códigos criados. Envio automático não configurado; guarde os códigos desta resposta administrativa e envie manualmente.",
         validade_dias: days,
         codigos: codes.map(({ email, code, plans, expires_at }) => ({ email, code, planos: plans, expira_em: expires_at }))
       });
