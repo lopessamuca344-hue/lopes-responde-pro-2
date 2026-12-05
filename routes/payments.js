@@ -162,24 +162,15 @@ router.post("/admin/orders/:id/decision", requireUser, async (req, res) => {
   const note = String((req.body || {}).note || "").trim().slice(0, 300);
   if (!["approved", "rejected"].includes(decision)) return res.status(400).json({ erro: "Decisão inválida." });
   try {
-    const current = await db("lopes_payment_orders?id=eq." + encodeURIComponent(req.params.id) + "&select=id,user_id,user_email,amount_cents,status");
-    const order = current && current[0];
-    if (!order || !["under_review", "pending"].includes(order.status)) return res.status(409).json({ erro: "Pedido não existe ou já foi analisado." });
-    if (decision === "approved" && order.status !== "under_review") return res.status(409).json({ erro: "Só é possível aprovar depois que o cliente enviar o comprovante ou a referência." });
-    const now = new Date().toISOString();
-    const updated = await db("lopes_payment_orders?id=eq." + encodeURIComponent(order.id) + "&status=in.(pending,under_review)&select=id", {
-      method: "PATCH",
-      headers: { Prefer: "return=representation" },
-      body: JSON.stringify({ status: decision, reviewed_at: now, reviewed_by: req.user.id, admin_note: note || null })
+    await db("rpc/lopes_admin_decide_payment_order", {
+      method: "POST",
+      body: JSON.stringify({
+        p_order_id: req.params.id,
+        p_decision: decision,
+        p_admin_user_id: req.user.id,
+        p_admin_note: note
+      })
     });
-    if (!updated || updated.length !== 1) return res.status(409).json({ erro: "O pedido foi alterado por outra operação. Atualize a lista." });
-    if (decision === "approved") {
-      await db("lopes_user_entitlements?on_conflict=user_id,plan", {
-        method: "POST",
-        headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
-        body: JSON.stringify([{ user_id: order.user_id, user_email: order.user_email, plan: "pro", active: true, source_order_id: order.id, updated_at: now }])
-      });
-    }
     return res.json({ mensagem: decision === "approved" ? "Pagamento marcado como conferido e Plano Pro liberado no cadastro." : "Pedido rejeitado; nenhum acesso Pro foi liberado." });
   } catch (error) {
     console.error("Falha ao decidir pedido PIX:", error.message);
