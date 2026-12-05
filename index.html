@@ -114,16 +114,20 @@
       <button class="back" data-back="welcome">← Voltar</button>
       <h1>Acesse sua conta</h1>
       <p>Entre com seu e-mail e senha, ou crie sua conta. Não compartilhe sua senha com ninguém.</p>
+      <button class="google" id="googleLoginButton" type="button">Entrar diretamente com o Google</button>
+      <div style="text-align:center;color:var(--muted);font-size:12px;margin:12px 0">OU ENTRE COM SEU E-MAIL</div>
+      <label class="field">E-mail
+        <input id="authEmail" type="email" autocomplete="email" placeholder="seu@email.com">
+      </label>
+      <button class="primary" id="emailLinkButton" type="button" style="margin-top:14px">Entrar com link enviado por e-mail</button>
+      <div style="text-align:center;color:var(--muted);font-size:12px;margin:18px 0 8px">OU ENTRE COM SUA SENHA</div>
       <form id="authForm" style="display:block;padding:0;border:0">
-        <label class="field">E-mail
-          <input id="authEmail" type="email" autocomplete="email" required placeholder="seu@email.com">
-        </label>
         <label class="field">Senha
-          <input id="authPassword" type="password" autocomplete="current-password" minlength="10" required placeholder="Pelo menos 10 caracteres">
+          <input id="authPassword" type="password" autocomplete="current-password" minlength="10" placeholder="Pelo menos 10 caracteres">
         </label>
-        <button class="primary" id="loginButton" type="submit" style="margin-top:22px">Entrar</button>
+        <button class="primary" id="loginButton" type="submit" style="margin-top:14px">Entrar com e-mail e senha</button>
       </form>
-      <button class="google" id="signupButton" style="background:#172a22;color:#f8fafc">Criar conta com este e-mail</button>
+      <button class="google" id="signupButton" type="button" style="background:#172a22;color:#f8fafc">Criar conta com e-mail e senha</button>
       <button class="back" id="recoverButton" style="margin-top:14px">Esqueci minha senha · enviar recuperação por e-mail</button>
       <a class="google" id="openInboxButton" href="#" target="_blank" rel="noopener noreferrer" style="display:none;text-decoration:none">Abrir minha caixa de entrada</a>
       <p id="authNotice" role="status" style="font-size:13px;overflow-wrap:anywhere"></p>
@@ -302,6 +306,37 @@ async function enterAuthenticatedAccount(token) {
     document.getElementById("authNotice").textContent = e.message || "Não foi possível validar a conta.";
   }
 }
+document.getElementById("googleLoginButton").onclick = async () => {
+  const notice = document.getElementById("authNotice");
+  notice.textContent = "Abrindo o acesso seguro do Google…";
+  try {
+    const response = await fetch("/api/auth/google-url");
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.url) throw new Error(data.erro || "Não foi possível iniciar o acesso com Google.");
+    window.location.assign(data.url);
+  } catch (error) { notice.textContent = error.message || "Falha ao iniciar o acesso com Google."; }
+};
+document.getElementById("emailLinkButton").onclick = async () => {
+  const email = document.getElementById("authEmail").value.trim();
+  const inbox = document.getElementById("openInboxButton");
+  inbox.style.display = "none";
+  if (!email) { document.getElementById("authNotice").textContent = "Digite seu e-mail para receber o link de acesso."; return; }
+  const result = await authRequest("email-link", { email });
+  if (!result) return;
+  const domain = (email.split("@")[1] || "").toLowerCase();
+  const inboxes = {
+    "gmail.com":"https://mail.google.com/mail/u/0/#inbox",
+    "googlemail.com":"https://mail.google.com/mail/u/0/#inbox",
+    "outlook.com":"https://outlook.live.com/mail/0/inbox",
+    "hotmail.com":"https://outlook.live.com/mail/0/inbox",
+    "hotmail.com.br":"https://outlook.live.com/mail/0/inbox",
+    "live.com":"https://outlook.live.com/mail/0/inbox",
+    "yahoo.com":"https://mail.yahoo.com/",
+    "yahoo.com.br":"https://mail.yahoo.com/",
+    "icloud.com":"https://www.icloud.com/mail/"
+  };
+  if (inboxes[domain]) { inbox.href = inboxes[domain]; inbox.style.display = "flex"; }
+};
 document.getElementById("authForm").addEventListener("submit", async (event) => {
   event.preventDefault();
   const email = document.getElementById("authEmail").value.trim();
@@ -584,6 +619,14 @@ form.addEventListener("submit",async(event)=>{
 });
 </script>
 
-<script>window.addEventListener("DOMContentLoaded",()=>{const token=localStorage.getItem("lopes_auth_token");if(token)enterAuthenticatedAccount(token);});</script>
+<script>// Finaliza retorno do Supabase após login por Google ou link mágico.
+(function handleAuthRedirect() {
+  const params = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+  const accessToken = params.get("access_token");
+  if (!accessToken) return;
+  history.replaceState(null, "", window.location.pathname + window.location.search);
+  enterAuthenticatedAccount(accessToken);
+})();
+window.addEventListener("DOMContentLoaded",()=>{const token=localStorage.getItem("lopes_auth_token");if(token)enterAuthenticatedAccount(token);});</script>
 </body>
 </html>
