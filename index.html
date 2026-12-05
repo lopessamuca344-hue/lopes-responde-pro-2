@@ -257,7 +257,10 @@
 <script>
 const screens=["splash","welcome","login","profile","app","admin"];
 function show(id){screens.forEach(x=>document.getElementById(x).classList.toggle("active",x===id));if(id==="app")applyPlanUI();}
-const openWelcome=()=>show("welcome");\ndocument.getElementById("splash").addEventListener("click",openWelcome);\ndocument.getElementById("splash").addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();openWelcome();}});\ndocument.getElementById("startButton").onclick=()=>show("login");
+const openWelcome=()=>show("welcome");
+document.getElementById("splash").addEventListener("click",openWelcome);
+document.getElementById("splash").addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();openWelcome();}});
+document.getElementById("startButton").onclick=()=>show("login");
 document.querySelectorAll("[data-back]").forEach(b=>b.onclick=()=>show(b.dataset.back));
 
 let authSession = localStorage.getItem("lopes_auth_token") || "";
