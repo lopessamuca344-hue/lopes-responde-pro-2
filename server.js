@@ -4,7 +4,7 @@ const path = require("path");
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.use(express.json({ limit: "32kb" }));
+app.use(express.json({ limit: "5mb" }));
 
 // Página inicial: mostrar a interface, não o JSON de status.
 app.get("/", (req, res) => {
