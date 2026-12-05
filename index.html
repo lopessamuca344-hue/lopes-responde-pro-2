@@ -220,6 +220,13 @@
         <div id="financeStatus" role="status" style="font-size:13px;color:#e8bd58;margin-top:10px">Financeiro ainda não consultado.</div>
         <pre id="financeResults" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;max-height:320px;overflow:auto"></pre>
       </div>
+      <div style="margin-top:18px;padding:15px;border:1px solid #f4c430;border-radius:12px;background:#19170e">
+        <strong>Pedidos de pagamento PIX — Plano Pro</strong>
+        <p style="font-size:13px">Confira o recebimento diretamente no seu banco antes de aprovar. Aprovar libera o plano; rejeitar não libera acesso. Nenhuma transferência é executada pelo sistema.</p>
+        <button class="google" id="refreshPaymentOrders" type="button">Atualizar pedidos</button>
+        <div id="paymentOrdersStatus" role="status" style="font-size:13px;color:#e8bd58;margin-top:10px">Pedidos ainda não consultados.</div>
+        <div id="paymentOrdersList" style="display:grid;gap:10px;margin-top:12px"></div>
+      </div>
       <button class="primary" id="adminContinue" style="margin-top:18px">Abrir o assistente</button>
       <button class="google" id="logoutButton" style="margin-top:10px">Sair da conta</button>
     </div>
@@ -235,6 +242,15 @@
         <div id="proPrice" style="font-size:30px;font-weight:900;color:#f4c430">R$ 19,90 <span style="font-size:14px;font-weight:600;color:var(--muted)">/ mês</span></div>
         <p id="proOfferStatus" style="font-size:13px;color:var(--muted);margin:8px 0">Preço promocional de lançamento. Pagamento por PIX ainda está em configuração; não faça transferência por esta tela.</p>
       </section>
+      <div id="pixCheckout" style="display:none;margin:12px 0;padding:14px;border:1px solid #d6ad37;border-radius:12px;background:#101a12">
+        <strong>Pagamento manual por PIX</strong>
+        <div id="pixInstructions" style="font-size:13px;line-height:1.5;margin-top:8px"></div>
+        <label class="field">Identificador da transação ou referência do comprovante
+          <input id="pixProofReference" maxlength="180" placeholder="Ex.: E123... ou referência do comprovante">
+        </label>
+        <button class="primary" id="sendPixProof" type="button" style="margin-top:12px">Enviar para conferência</button>
+        <div id="pixCheckoutStatus" role="status" style="font-size:13px;color:#e8bd58;margin-top:10px"></div>
+      </div>
       <section id="socialAd" class="ad-slot" aria-label="Espaço publicitário">
         <div class="ad-label">Espaço publicitário</div>
         <div class="ad-title">Área reservada para anúncios</div>
@@ -600,6 +616,92 @@ document.getElementById("logoutButton").onclick = () => {
   localStorage.removeItem("lopes_auth_token"); localStorage.removeItem("lopes_profile"); authSession = ""; show("login");
 };
 
+async function paymentApi(path, options = {}) {
+  const response = await fetch("/api/payments" + path, {
+    ...options,
+    headers: { ...(options.headers || {}), Authorization: "Bearer " + authSession, ...(options.body ? {"Content-Type":"application/json"} : {}) }
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.erro || "Não foi possível concluir a operação.");
+  return data;
+}
+document.getElementById("startPixPayment").onclick = async () => {
+  const panel = document.getElementById("pixCheckout");
+  const status = document.getElementById("pixCheckoutStatus");
+  const instructions = document.getElementById("pixInstructions");
+  panel.style.display = "block";
+  status.textContent = "Preparando seu pedido...";
+  try {
+    const config = await paymentApi("/config");
+    const order = await paymentApi("/orders", {method:"POST", body:JSON.stringify({})});
+    instructions.textContent = "Pedido " + order.pedido.id + " · Valor: R$ 19,90. Chave PIX: " + config.pix_key + ". Recebedor: " + config.receiver_name + (config.bank_name ? " · Banco: " + config.bank_name : "") + ". " + config.instructions;
+    status.textContent = order.mensagem;
+    document.getElementById("sendPixProof").dataset.orderId = order.pedido.id;
+  } catch (error) { status.textContent = error.message || "Não foi possível preparar o pagamento."; }
+};
+document.getElementById("sendPixProof").onclick = async () => {
+  const button = document.getElementById("sendPixProof");
+  const reference = document.getElementById("pixProofReference").value.trim();
+  const status = document.getElementById("pixCheckoutStatus");
+  const orderId = button.dataset.orderId;
+  if (!orderId) { status.textContent = "Crie o pedido antes de enviar a referência."; return; }
+  if (reference.length < 4) { status.textContent = "Informe o identificador da transação ou uma referência do comprovante."; return; }
+  status.textContent = "Enviando para análise...";
+  try {
+    const data = await paymentApi("/orders/" + encodeURIComponent(orderId) + "/proof", {method:"POST",body:JSON.stringify({reference})});
+    status.textContent = data.mensagem;
+    button.disabled = true;
+  } catch (error) { status.textContent = error.message || "Não foi possível enviar a referência."; }
+};
+async function loadAdminPaymentOrders() {
+  const status = document.getElementById("paymentOrdersStatus");
+  const list = document.getElementById("paymentOrdersList");
+  if (!list) return;
+  status.textContent = "Consultando pedidos...";
+  list.replaceChildren();
+  try {
+    const data = await paymentApi("/admin/orders");
+    if (!data.pedidos.length) { status.textContent = "Nenhum pedido de pagamento registrado."; return; }
+    status.textContent = data.pedidos.length + " pedido(s) encontrado(s). Confira o PIX no seu banco antes de aprovar.";
+    data.pedidos.forEach(order => {
+      const card = document.createElement("div");
+      card.style.cssText = "padding:12px;border:1px solid #675522;border-radius:10px;background:#10130e;overflow-wrap:anywhere";
+      const title = document.createElement("strong");
+      title.textContent = order.user_email + " · R$ " + (order.amount_cents / 100).toFixed(2).replace(".", ",");
+      const details = document.createElement("div");
+      details.style.cssText = "font-size:12px;margin-top:6px;white-space:pre-wrap";
+      details.textContent = "Pedido: " + order.id + "\nStatus: " + order.status + "\nCriado: " + order.created_at + "\nReferência: " + (order.proof_reference || "Ainda não enviada");
+      card.append(title, details);
+      if (["pending","under_review"].includes(order.status)) {
+        const actions = document.createElement("div");
+        actions.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-top:10px";
+        const approve = document.createElement("button");
+        approve.type = "button"; approve.className = "primary"; approve.textContent = "Confirmar recebimento e liberar Pro";
+        approve.onclick = () => decidePaymentOrder(order.id, "approved");
+        const reject = document.createElement("button");
+        reject.type = "button"; reject.className = "danger-btn"; reject.textContent = "Rejeitar pedido";
+        reject.onclick = () => decidePaymentOrder(order.id, "rejected");
+        actions.append(approve, reject); card.appendChild(actions);
+      }
+      list.appendChild(card);
+    });
+  } catch (error) { status.textContent = error.message || "Não foi possível carregar os pedidos."; }
+}
+async function decidePaymentOrder(id, decision) {
+  const promptText = decision === "approved"
+    ? "Você já conferiu no banco que recebeu R$ 19,90 deste cliente? Só confirme se o valor caiu na conta."
+    : "Confirma rejeitar este pedido? O Plano Pro não será liberado.";
+  if (!confirm(promptText)) return;
+  const status = document.getElementById("paymentOrdersStatus");
+  status.textContent = "Registrando decisão...";
+  try {
+    const data = await paymentApi("/admin/orders/" + encodeURIComponent(id) + "/decision", {method:"POST",body:JSON.stringify({decision})});
+    status.textContent = data.mensagem;
+    await loadAdminPaymentOrders();
+  } catch (error) { status.textContent = error.message || "Não foi possível registrar a decisão."; }
+}
+document.getElementById("refreshPaymentOrders").onclick = loadAdminPaymentOrders;
+
 async function loadPublicPlanPrice(){
   const priceEl=document.getElementById("proPrice");
   const statusEl=document.getElementById("proOfferStatus");
@@ -617,11 +719,11 @@ async function loadPublicPlanPrice(){
   }
 }
 loadPublicPlanPrice();
-function applyPlanUI(){const plan=localStorage.getItem("lopes_plan")||"social";const ad=document.getElementById("socialAd");if(ad)ad.style.display=plan==="social"?"block":"none";const badge=document.querySelector(".welcome span");if(badge)badge.textContent="Plano: "+(plan==="social"?"Social · Gratuito":plan.charAt(0).toUpperCase()+plan.slice(1));}
+async function refreshUserEntitlement(){try{const data=await paymentApi("/entitlement");localStorage.setItem("lopes_plan",data.pro_active?"pro":"social");}catch(_){if(!localStorage.getItem("lopes_plan"))localStorage.setItem("lopes_plan","social");}}\nfunction applyPlanUI(){const plan=localStorage.getItem("lopes_plan")||"social";const ad=document.getElementById("socialAd");if(ad)ad.style.display=plan==="social"?"block":"none";const badge=document.querySelector(".welcome span");if(badge)badge.textContent="Plano: "+(plan==="social"?"Social · Gratuito":plan.charAt(0).toUpperCase()+plan.slice(1));}
 document.getElementById("profileButton").onclick=()=>{
   const name=document.getElementById("profileName").value.trim();
   if(!name){document.getElementById("profileName").focus();return;}
-  localStorage.setItem("lopes_profile",name);localStorage.setItem("lopes_plan","social");
+  localStorage.setItem("lopes_profile",name);
   document.getElementById("userName").textContent=name+" · Social";
   document.getElementById("welcomeTitle").textContent="Olá, "+name+"!";
   applyPlanUI();show("app");
