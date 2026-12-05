@@ -12,6 +12,43 @@ function config(res) {
 }
 function base() { return process.env.SUPABASE_URL.replace(/\/$/, ""); }
 function headers() { return { apikey: process.env.SUPABASE_ANON_KEY, "Content-Type": "application/json" }; }
+function redirectTarget(req) {
+  const configured = String(process.env.APP_URL || "").trim();
+  if (configured) return configured.replace(/\\/$/, "");
+  const origin = String(req.headers.origin || "").trim();
+  if (origin) {
+    try {
+      const parsed = new URL(origin);
+      const host = String(req.headers.host || "").split(":")[0].toLowerCase();
+      if (parsed.hostname.toLowerCase() === host) return parsed.origin;
+    } catch (_) {}
+  }
+  return "https://" + String(req.headers.host || "").replace(/[^a-zA-Z0-9.:-]/g, "");
+}
+router.get("/google-url", (req, res) => {
+  if (!config(res)) return;
+  const url = new URL(base() + "/auth/v1/authorize");
+  url.searchParams.set("provider", "google");
+  url.searchParams.set("redirect_to", redirectTarget(req));
+  return res.json({ url: url.toString() });
+});
+router.post("/email-link", async (req, res) => {
+  if (!config(res)) return;
+  const email = String((req.body || {}).email || "").trim().toLowerCase();
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return res.status(400).json({ erro: "Informe um e-mail válido." });
+  try {
+    const url = new URL(base() + "/auth/v1/otp");
+    url.searchParams.set("redirect_to", redirectTarget(req));
+    const r = await fetch(url.toString(), {
+      method: "POST",
+      headers: headers(),
+      body: JSON.stringify({ email, create_user: true })
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) return res.status(r.status).json({ erro: data.msg || data.message || data.error_description || "Não foi possível enviar o link de acesso." });
+    return res.json({ mensagem: "Enviamos um link de acesso para seu e-mail. Abra a mensagem para entrar no Lopes Responde Pro." });
+  } catch (_) { return res.status(502).json({ erro: "Não foi possível solicitar o link de acesso por e-mail." }); }
+});
 router.post("/signup", async (req, res) => {
   if (!config(res)) return;
   const email = String((req.body || {}).email || "").trim().toLowerCase();
