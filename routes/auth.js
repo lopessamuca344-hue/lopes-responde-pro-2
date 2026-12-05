@@ -14,7 +14,7 @@ function base() { return process.env.SUPABASE_URL.replace(/\/$/, ""); }
 function headers() { return { apikey: process.env.SUPABASE_ANON_KEY, "Content-Type": "application/json" }; }
 function redirectTarget(req) {
   const configured = String(process.env.APP_URL || "").trim();
-  if (configured) return configured.replace(/\\/$/, "");
+  if (configured) return configured.endsWith("/") ? configured.slice(0, -1) : configured;
   const origin = String(req.headers.origin || "").trim();
   if (origin) {
     try {
@@ -35,7 +35,7 @@ router.get("/google-url", (req, res) => {
 router.post("/email-link", async (req, res) => {
   if (!config(res)) return;
   const email = String((req.body || {}).email || "").trim().toLowerCase();
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return res.status(400).json({ erro: "Informe um e-mail válido." });
+  if (!email || email.includes(" ") || email.indexOf("@") < 1 || email.lastIndexOf(".") <= email.indexOf("@") + 1) return res.status(400).json({ erro: "Informe um e-mail válido." });
   try {
     const url = new URL(base() + "/auth/v1/otp");
     url.searchParams.set("redirect_to", redirectTarget(req));
