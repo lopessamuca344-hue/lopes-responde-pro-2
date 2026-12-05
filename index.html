@@ -26,6 +26,7 @@
     form button{border:0;border-radius:10px;background:var(--green);color:white;font:inherit;font-weight:700;padding:0 22px;min-height:50px;cursor:pointer}button:disabled{opacity:.6;cursor:wait}.hint{font-size:12px;color:var(--muted);padding:0 16px 14px}footer{text-align:center;color:#7e899d;padding:24px;font-size:12px}
     @media(max-width:540px){form{flex-direction:column}form button{width:100%}.assistant,.user{margin-left:0;margin-right:0}.messages{min-height:240px}}
   
+    #proOffer{border:1px solid #f4c430;background:linear-gradient(130deg,#173c25,#19170e 60%,#3d191d)}
     .screen{animation:screenIn .38s ease both}.screen.active .card,.screen.active .splash-inner{animation:contentIn .45s ease both}
     @keyframes screenIn{from{opacity:0}to{opacity:1}}@keyframes contentIn{from{opacity:0;transform:translateY(10px) scale(.99)}to{opacity:1;transform:none}}
     .logo-mark{animation:logoFloat 3.2s ease-in-out infinite}@keyframes logoFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
@@ -228,6 +229,12 @@
     <header class="topbar"><div class="topbrand">LOPES RESPONDE PRO</div><div class="user-name" id="userName"></div></header>
     <main class="wrap">
       <div class="welcome"><h1 id="welcomeTitle">Olá! Eu sou o Lopes.</h1><p>Você está na Versão Social gratuita. Envie uma mensagem para conversar com o assistente.</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0"><span style="padding:7px 10px;border-radius:999px;background:#153427;border:1px solid var(--line);font-size:11px">Plano: Social · Gratuito</span><span style="padding:7px 10px;border-radius:999px;background:#153427;border:1px solid var(--line);font-size:11px">WhatsApp: básico</span></div></div>
+      <section id="proOffer" class="platform-panel" aria-label="Plano Pro">
+        <div class="ad-label">OFERTA DE LANÇAMENTO</div>
+        <h2 style="margin:8px 0 4px">Plano Pro</h2>
+        <div id="proPrice" style="font-size:30px;font-weight:900;color:#f4c430">R$ 19,90 <span style="font-size:14px;font-weight:600;color:var(--muted)">/ mês</span></div>
+        <p id="proOfferStatus" style="font-size:13px;color:var(--muted);margin:8px 0">Preço promocional de lançamento. Pagamento por PIX ainda está em configuração; não faça transferência por esta tela.</p>
+      </section>
       <section id="socialAd" class="ad-slot" aria-label="Espaço publicitário">
         <div class="ad-label">Espaço publicitário</div>
         <div class="ad-title">Área reservada para anúncios</div>
@@ -593,6 +600,23 @@ document.getElementById("logoutButton").onclick = () => {
   localStorage.removeItem("lopes_auth_token"); localStorage.removeItem("lopes_profile"); authSession = ""; show("login");
 };
 
+async function loadPublicPlanPrice(){
+  const priceEl=document.getElementById("proPrice");
+  const statusEl=document.getElementById("proOfferStatus");
+  try{
+    const response=await fetch("/api/plans",{cache:"no-store"});
+    const data=await response.json();
+    if(!response.ok||!Number.isInteger(data.monthly_price_cents)) throw new Error("Preço indisponível");
+    const formatted=(data.monthly_price_cents/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+    priceEl.innerHTML=formatted+' <span style="font-size:14px;font-weight:600;color:var(--muted)">/ mês</span>';
+    statusEl.textContent=data.payment_available
+      ?"Pagamento disponível conforme as opções apresentadas no checkout."
+      :"Preço de lançamento. Pagamento por PIX ainda está em configuração; não faça transferência por esta tela.";
+  }catch(_){
+    statusEl.textContent="Preço de lançamento: R$ 19,90 por mês. Pagamento por PIX ainda está em configuração.";
+  }
+}
+loadPublicPlanPrice();
 function applyPlanUI(){const plan=localStorage.getItem("lopes_plan")||"social";const ad=document.getElementById("socialAd");if(ad)ad.style.display=plan==="social"?"block":"none";const badge=document.querySelector(".welcome span");if(badge)badge.textContent="Plano: "+(plan==="social"?"Social · Gratuito":plan.charAt(0).toUpperCase()+plan.slice(1));}
 document.getElementById("profileButton").onclick=()=>{
   const name=document.getElementById("profileName").value.trim();
