@@ -14,6 +14,6 @@ module.exports = (req, res) => {
     currency: "BRL",
     billing_period: "month",
     launch_price: true,
-    payment_available: false
+    payment_available: Boolean(process.env.PIX_RECEIVER_KEY && process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY && process.env.SUPABASE_SERVICE_ROLE_KEY && process.env.PAYMENT_DB_SCHEMA_READY === "true")
   });
 };
