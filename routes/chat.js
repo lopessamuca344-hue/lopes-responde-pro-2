@@ -58,7 +58,7 @@ module.exports = async (req, res) => {
       return res.status(502).json({ erro: "O Google recusou a autenticação ou a permissão da API Gemini. Confira nos registros da função o motivo retornado pelo Google; não é necessário criar outra chave antes dessa verificação." });
     }
     if (code === "GEMINI_HTTP_404") {
-      return res.status(502).json({ erro: "O Google não encontrou o modelo ou recurso solicitado. Confirme GEMINI_MODEL; o padrão é gemini-2.5-flash." });
+      return res.status(502).json({ erro: "O Google não encontrou o modelo ou recurso solicitado. Confirme GEMINI_MODEL; o padrão é gemini-3.5-flash-lite." });
     }
     if (code === "GEMINI_HTTP_400") {
       return res.status(502).json({ erro: "O Google rejeitou o formato da solicitação. Consulte os registros técnicos da Vercel para identificar o motivo." });
