@@ -26,6 +26,7 @@ create table if not exists public.lopes_user_entitlements (
   user_email text not null,
   plan text not null check (plan = 'pro'),
   active boolean not null default true,
+  expires_at timestamptz not null default (now() + interval '30 days'),
   source_order_id uuid not null references public.lopes_payment_orders(id),
   updated_at timestamptz not null default now(),
   primary key (user_id, plan)
@@ -84,6 +85,7 @@ begin
     on conflict (user_id, plan) do update
       set user_email = excluded.user_email,
           active = true,
+          expires_at = now() + interval '30 days',
           source_order_id = excluded.source_order_id,
           updated_at = now();
   end if;
@@ -94,3 +96,5 @@ $$;
 
 revoke all on function public.lopes_admin_decide_payment_order(uuid, text, uuid, text) from public, anon, authenticated;
 grant execute on function public.lopes_admin_decide_payment_order(uuid, text, uuid, text) to service_role;
+
+alter table public.lopes_user_entitlements add column if not exists expires_at timestamptz not null default (now() + interval '30 days');
