@@ -53,6 +53,9 @@ app.use("/api/admin/finance", require("./routes/admin-finance"));
 const trialAccessRoute = require("./routes/trial-access");
 app.use("/api/trial-access", trialAccessRoute);
 
+// Pedidos PIX manuais e liberação do Plano Pro após conferência do Administrador Master.
+app.use("/api/payments", require("./routes/payments"));
+
 // Rota não encontrada.
 app.use((req, res) => {
   res.status(404).json({ erro: "Rota não encontrada" });
