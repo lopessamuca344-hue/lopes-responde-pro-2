@@ -53,7 +53,7 @@ module.exports = async (req, res) => {
       return res.status(503).json({ erro: "A IA não está configurada: falta GEMINI_API_KEY no ambiente Production da Vercel." });
     }
     if (code === "GEMINI_HTTP_400" || code === "GEMINI_HTTP_404") {
-      return res.status(502).json({ erro: "O Gemini recusou a configuração do modelo. O registro técnico foi atualizado para identificar a causa." });
+      return res.status(502).json({ erro: "O Google não encontrou o modelo configurado. Confirme GEMINI_MODEL; o padrão seguro do projeto é gemini-3.5-flash-lite." });
     }
     if (code === "GEMINI_HTTP_401" || code === "GEMINI_HTTP_403") {
       return res.status(502).json({ erro: "O Gemini recusou a chave de API ou a permissão do projeto. É necessário corrigir a chave ou a autorização no Google AI Studio." });
