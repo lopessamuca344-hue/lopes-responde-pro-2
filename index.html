@@ -125,6 +125,7 @@
       </form>
       <button class="google" id="signupButton" style="background:#172a22;color:#f8fafc">Criar conta com este e-mail</button>
       <button class="back" id="recoverButton" style="margin-top:14px">Esqueci minha senha · enviar recuperação por e-mail</button>
+      <a class="google" id="openInboxButton" href="#" target="_blank" rel="noopener noreferrer" style="display:none;text-decoration:none">Abrir minha caixa de entrada</a>
       <p id="authNotice" role="status" style="font-size:13px;overflow-wrap:anywhere"></p>
       <div class="small">O cadastro e a recuperação dependem de a autenticação estar configurada no servidor.</div>
     </div>
@@ -316,8 +317,33 @@ document.getElementById("signupButton").onclick = async () => {
 };
 document.getElementById("recoverButton").onclick = async () => {
   const email = document.getElementById("authEmail").value.trim();
+  const inbox = document.getElementById("openInboxButton");
+  inbox.style.display = "none";
   if (!email) { document.getElementById("authNotice").textContent = "Digite seu e-mail no campo acima."; return; }
-  await authRequest("recover", { email });
+  const result = await authRequest("recover", { email });
+  if (!result) return;
+  const domain = (email.split("@")[1] || "").toLowerCase();
+  const inboxByDomain = {
+    "gmail.com": "https://mail.google.com/mail/u/0/#inbox",
+    "googlemail.com": "https://mail.google.com/mail/u/0/#inbox",
+    "outlook.com": "https://outlook.live.com/mail/0/inbox",
+    "hotmail.com": "https://outlook.live.com/mail/0/inbox",
+    "hotmail.com.br": "https://outlook.live.com/mail/0/inbox",
+    "live.com": "https://outlook.live.com/mail/0/inbox",
+    "msn.com": "https://outlook.live.com/mail/0/inbox",
+    "yahoo.com": "https://mail.yahoo.com/",
+    "yahoo.com.br": "https://mail.yahoo.com/",
+    "icloud.com": "https://www.icloud.com/mail/",
+    "me.com": "https://www.icloud.com/mail/",
+    "bol.com.br": "https://www.bol.com.br/",
+    "uol.com.br": "https://email.uol.com.br/"
+  };
+  if (inboxByDomain[domain]) {
+    inbox.href = inboxByDomain[domain];
+    inbox.style.display = "flex";
+  } else {
+    document.getElementById("authNotice").textContent += " Abra o aplicativo ou site onde você costuma ler esse e-mail e procure a mensagem de recuperação.";
+  }
 };
 document.getElementById("generateInvites").onclick = async () => {
   const emails = Array.from({length:3}, (_,i) => document.getElementById("testerEmail"+(i+1)).value.trim().toLowerCase());
