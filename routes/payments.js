@@ -125,6 +125,17 @@ router.post("/orders/:id/proof", requireUser, async (req, res) => {
 router.get("/orders/me", requireUser, async (req, res) => {
   try {
     const rows = await db("lopes_payment_orders?user_id=eq." + encodeURIComponent(req.user.id) + "&select=id,user_email,amount_cents,status,created_at,proof_reference,reviewed_at,admin_note&order=created_at.desc&limit=10");
+    return res.json({ pedidos: (rows || []).map(safeOrder) });
+  } catch (error) {
+    console.error("Falha ao consultar pedidos PIX:", error.message);
+    return res.status(503).json({ erro: "Não foi possível consultar seus pedidos." });
+  }
+});
+
+router.get("/admin/orders", requireUser, async (req, res) => {
+  if (!isMaster(req.user)) return res.status(403).json({ erro: "Somente o Administrador Master pode consultar pagamentos." });
+  try {
+    const rows = await db("lopes_payment_orders?select=id,user_id,user_email,amount_cents,status,created_at,proof_reference,receipt_path,reviewed_at,admin_note&order=created_at.desc&limit=100");
     const pedidos = await Promise.all((rows || []).map(async row => {
       let receipt_url = null;
       if (row.receipt_path) {
@@ -139,17 +150,6 @@ router.get("/orders/me", requireUser, async (req, res) => {
       return safeOrder({ ...row, receipt_url });
     }));
     return res.json({ pedidos });
-  } catch (error) {
-    console.error("Falha ao consultar pedidos PIX:", error.message);
-    return res.status(503).json({ erro: "Não foi possível consultar seus pedidos." });
-  }
-});
-
-router.get("/admin/orders", requireUser, async (req, res) => {
-  if (!isMaster(req.user)) return res.status(403).json({ erro: "Somente o Administrador Master pode consultar pagamentos." });
-  try {
-    const rows = await db("lopes_payment_orders?select=id,user_id,user_email,amount_cents,status,created_at,proof_reference,receipt_path,reviewed_at,admin_note&order=created_at.desc&limit=100");
-    return res.json({ pedidos: (rows || []).map(safeOrder) });
   } catch (error) {
     console.error("Falha ao listar pedidos PIX:", error.message);
     return res.status(503).json({ erro: "Não foi possível listar pedidos. Verifique se a estrutura SQL foi instalada." });
