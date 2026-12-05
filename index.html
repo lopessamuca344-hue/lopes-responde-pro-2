@@ -321,6 +321,7 @@ async function enterAuthenticatedAccount(token) {
       loadAdminControls();
       loadAdminAssistants();
       loadAdminFinance();
+      loadAdminPaymentOrders();
     } else {
       document.getElementById("authNotice").textContent = "";
       show("profile");
@@ -720,7 +721,8 @@ async function loadPublicPlanPrice(){
   }
 }
 loadPublicPlanPrice();
-async function refreshUserEntitlement(){try{const data=await paymentApi("/entitlement");localStorage.setItem("lopes_plan",data.pro_active?"pro":"social");}catch(_){if(!localStorage.getItem("lopes_plan"))localStorage.setItem("lopes_plan","social");}}\nfunction applyPlanUI(){const plan=localStorage.getItem("lopes_plan")||"social";const ad=document.getElementById("socialAd");if(ad)ad.style.display=plan==="social"?"block":"none";const badge=document.querySelector(".welcome span");if(badge)badge.textContent="Plano: "+(plan==="social"?"Social · Gratuito":plan.charAt(0).toUpperCase()+plan.slice(1));}
+async function refreshUserEntitlement(){try{const data=await paymentApi("/entitlement");localStorage.setItem("lopes_plan",data.pro_active?"pro":"social");}catch(_){if(!localStorage.getItem("lopes_plan"))localStorage.setItem("lopes_plan","social");}}
+function applyPlanUI(){const plan=localStorage.getItem("lopes_plan")||"social";const ad=document.getElementById("socialAd");if(ad)ad.style.display=plan==="social"?"block":"none";const badge=document.querySelector(".welcome span");if(badge)badge.textContent="Plano: "+(plan==="social"?"Social · Gratuito":plan.charAt(0).toUpperCase()+plan.slice(1));}
 document.getElementById("profileButton").onclick=()=>{
   const name=document.getElementById("profileName").value.trim();
   if(!name){document.getElementById("profileName").focus();return;}
