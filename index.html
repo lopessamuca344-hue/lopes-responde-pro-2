@@ -249,6 +249,9 @@
         <label class="field">Identificador da transação ou referência do comprovante
           <input id="pixProofReference" maxlength="180" placeholder="Ex.: E123... ou referência do comprovante">
         </label>
+        <label class="field">Comprovante (JPG, PNG ou PDF — até 3 MB)
+          <input id="pixProofFile" type="file" accept="image/jpeg,image/png,application/pdf">
+        </label>
         <button class="primary" id="sendPixProof" type="button" style="margin-top:12px">Enviar para conferência</button>
         <div id="pixCheckoutStatus" role="status" style="font-size:13px;color:#e8bd58;margin-top:10px"></div>
       </div>
@@ -650,7 +653,14 @@ document.getElementById("sendPixProof").onclick = async () => {
   if (reference.length < 4) { status.textContent = "Informe o identificador da transação ou uma referência do comprovante."; return; }
   status.textContent = "Enviando para análise...";
   try {
-    const data = await paymentApi("/orders/" + encodeURIComponent(orderId) + "/proof", {method:"POST",body:JSON.stringify({reference})});
+    const file = document.getElementById("pixProofFile").files[0];
+    let filePayload = {};
+    if (file) {
+      if (!["image/jpeg","image/png","application/pdf"].includes(file.type) || file.size > 3 * 1024 * 1024) throw new Error("O comprovante deve ser JPG, PNG ou PDF de até 3 MB.");
+      const dataUrl = await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||""));reader.onerror=()=>reject(new Error("Não foi possível ler o arquivo."));reader.readAsDataURL(file);});
+      filePayload = {file_name:file.name,mime_type:file.type,file_base64:dataUrl.split(",")[1]||""};
+    }
+    const data = await paymentApi("/orders/" + encodeURIComponent(orderId) + "/proof", {method:"POST",body:JSON.stringify({reference,...filePayload})});
     status.textContent = data.mensagem;
     button.disabled = true;
   } catch (error) { status.textContent = error.message || "Não foi possível enviar a referência."; }
@@ -674,6 +684,15 @@ async function loadAdminPaymentOrders() {
       details.style.cssText = "font-size:12px;margin-top:6px;white-space:pre-wrap";
       details.textContent = "Pedido: " + order.id + "\nStatus: " + order.status + "\nCriado: " + order.created_at + "\nReferência: " + (order.proof_reference || "Ainda não enviada");
       card.append(title, details);
+      if (order.receipt_url) {
+        const receipt = document.createElement("a");
+        receipt.href = order.receipt_url;
+        receipt.target = "_blank";
+        receipt.rel = "noopener noreferrer";
+        receipt.textContent = "Abrir comprovante privado (link expira em 10 minutos)";
+        receipt.style.cssText = "display:inline-block;margin-top:8px;color:#f4d45b;font-size:13px";
+        card.appendChild(receipt);
+      }
       if (["pending","under_review"].includes(order.status)) {
         const actions = document.createElement("div");
         actions.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-top:10px";
