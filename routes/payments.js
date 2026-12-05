@@ -6,7 +6,7 @@ const MASTER_EMAIL = (process.env.MASTER_ADMIN_EMAIL || "lopessamuca344@gmail.co
 const PRICE_CENTS = 1990;
 
 function dbReady() {
-  return Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY && process.env.SUPABASE_ANON_KEY);
+  return Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY && process.env.SUPABASE_ANON_KEY && process.env.PAYMENT_DB_SCHEMA_READY === "true");
 }
 function base() { return process.env.SUPABASE_URL.replace(/\/$/, ""); }
 function serviceHeaders(extra = {}) {
@@ -180,7 +180,7 @@ router.post("/admin/orders/:id/decision", requireUser, async (req, res) => {
 
 router.get("/entitlement", requireUser, async (req, res) => {
   try {
-    const rows = await db("lopes_user_entitlements?user_id=eq." + encodeURIComponent(req.user.id) + "&plan=eq.pro&active=eq.true&select=plan,active,updated_at&limit=1");
+    const rows = await db("lopes_user_entitlements?user_id=eq." + encodeURIComponent(req.user.id) + "&plan=eq.pro&active=eq.true&expires_at=gt." + encodeURIComponent(new Date().toISOString()) + "&select=plan,active,updated_at,expires_at&limit=1");
     return res.json({ pro_active: Boolean(rows && rows.length), plan: rows && rows.length ? "pro" : "social" });
   } catch (error) {
     console.error("Falha ao consultar plano:", error.message);
