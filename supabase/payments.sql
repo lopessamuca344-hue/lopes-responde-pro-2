@@ -34,3 +34,9 @@ create table if not exists public.lopes_user_entitlements (
 alter table public.lopes_payment_orders enable row level security;
 alter table public.lopes_user_entitlements enable row level security;
 -- Sem políticas para acesso público/anon: somente a API de servidor com service-role acessa estas tabelas.
+
+-- Comprovantes ficam em bucket privado; somente a API de servidor usa service-role para upload/leitura.
+alter table public.lopes_payment_orders add column if not exists receipt_path text;
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('lopes-payment-proofs', 'lopes-payment-proofs', false, 3145728, array['image/jpeg','image/png','application/pdf'])
+on conflict (id) do update set public = false, file_size_limit = 3145728, allowed_mime_types = excluded.allowed_mime_types;
