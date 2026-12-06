@@ -105,8 +105,10 @@
       <div class="welcome-kicker">ASSISTENTE INTELIGENTE</div>
       <h1>Bem-vindo ao Lopes Responde Pro</h1>
       <p>Organize suas ideias, facilite suas tarefas e converse com seu assistente.</p>
-      <button class="primary" id="startButton" type="button">Entrar ou criar conta</button>
-      <div class="small">Sua experiência começa aqui.</div>
+      <button class="google" id="welcomeGoogleButton" type="button">Entrar com Google</button>
+      <button class="primary" id="welcomeEmailButton" type="button" style="margin-top:12px">Entrar com e-mail</button>
+      <button class="back" id="welcomeSignupButton" type="button" style="margin-top:18px">Criar uma conta</button>
+      <div class="small">Escolha como deseja acessar sua conta.</div>
     </div>
   </section>
 
@@ -292,7 +294,9 @@ function show(id){screens.forEach(x=>document.getElementById(x).classList.toggle
 const openWelcome=()=>show("welcome");
 document.getElementById("splash").addEventListener("click",openWelcome);
 document.getElementById("splash").addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();openWelcome();}});
-document.getElementById("startButton").onclick=()=>show("login");
+document.getElementById("welcomeGoogleButton").onclick=()=>{show("login");document.getElementById("googleLoginButton").click();};
+document.getElementById("welcomeEmailButton").onclick=()=>{show("login");document.getElementById("authEmail").focus();};
+document.getElementById("welcomeSignupButton").onclick=()=>{show("login");document.getElementById("authEmail").focus();document.getElementById("authNotice").textContent="Informe seu e-mail e crie uma senha com pelo menos 10 caracteres. Depois toque em Criar conta com e-mail e senha.";};
 document.querySelectorAll("[data-back]").forEach(b=>b.onclick=()=>show(b.dataset.back));
 
 let authSession = localStorage.getItem("lopes_auth_token") || "";
